@@ -176,6 +176,17 @@
     ['rm-paste', 'rm-api'].forEach(id => $(id).addEventListener('change', () => { put(K.mode, $('rm-api').checked ? 'api' : 'paste'); draw(); }));
     $('k-show').addEventListener('click', () => { const t = av.type === 'password' ? 'text' : 'password'; av.type = t; ant.type = t; $('k-show').textContent = t === 'password' ? 'Show keys' : 'Hide keys'; });
     $('k-clear').addEventListener('click', () => { put(K.av, ''); put(K.ant, ''); av.value = ''; ant.value = ''; draw(); });
+    // reachability check without any key: Alpha Vantage answers with a "missing key" message when the browser can reach it
+    $('k-test').addEventListener('click', async () => {
+      const out = $('k-test-out'); out.textContent = 'Checking…';
+      try {
+        const r = await fetch('https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords=RELIANCE', { referrerPolicy: 'no-referrer', cache: 'no-store' });
+        await r.text();
+        out.textContent = 'Alpha Vantage is reachable from this browser.';
+      } catch (e) {
+        out.textContent = 'This browser could not reach Alpha Vantage. A firewall, VPN or ad blocker may be stopping it; try another network or browser.';
+      }
+    });
     $('setup').open = !get(K.av);
     draw();
   }
