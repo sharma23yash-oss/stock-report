@@ -40,6 +40,9 @@
     const s20 = I.sma(c, 20), s50 = I.sma(c, 50), e9 = I.ema(c, 9), e20 = I.ema(c, 20), e21 = I.ema(c, 21), e50 = I.ema(c, 50);
     const w10 = I.sma(wc, 10), w40 = I.sma(wc, 40), w20e = I.ema(wc, 20), w200 = I.sma(wc, 200);
     T.sma20 = last(s20); T.sma50 = last(s50); T.ema9 = last(e9); T.ema20 = last(e20); T.ema21 = last(e21); T.ema50 = last(e50);
+    T.sma50Prev = at(s50, 1);
+    { const wk = t => Math.floor((Date.parse(t + 'T00:00:00Z') / 864e5 + 3) / 7);
+      T.dma200Prev = w.length > 1 && L > 0 && wk(d[L - 1].t) === wk(d[L].t) ? last(w40) + (c[L - 1] - c[L]) / 40 : at(w40, 1); }
     T.sma50Rising = isN(at(s50, 5)) ? T.sma50 > at(s50, 5) : null;
     T.dma200 = last(w40); T.dma200Rising = isN(at(w40, 4)) ? T.dma200 > at(w40, 4) : null;
     T.wk10 = last(w10); T.wk20e = last(w20e); T.wk200 = last(w200);
@@ -190,7 +193,7 @@
   const gate = (label, rule, value, ok, core) => ({ label, rule, value, status: ok === null || ok === undefined ? S.na : ok ? S.pass : S.fail, core: !!core });
   const kill = (label, value, hit, note) => ({ label, value, status: hit === null || hit === undefined ? S.na : hit ? S.fail : S.pass, note });
   const nz = (x, d) => Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
-  const fmt = (x, d = 1, suf = '') => isN(x) ? nz(x, d).toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: 0 }) + suf : '—';
+  const fmt = (x, d = 1, suf = '') => isN(x) ? nz(x, d).toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: 0 }).replace(/^-/, '−') + suf : '—';
   const rs = x => isN(x) ? (x < 0 ? '−' : '') + '₹' + Math.abs(x).toLocaleString('en-IN', { maximumFractionDigits: Math.abs(x) >= 1000 ? 0 : 2, minimumFractionDigits: 0 }) : '—';
   const cr = x => isN(x) ? (x < 0 ? '−' : '') + '₹' + Math.round(Math.abs(x)).toLocaleString('en-IN') + ' cr' : '—';
   const lakh = x => isN(x) ? (x >= 1e7 ? (x / 1e7).toFixed(2) + ' cr' : (x / 1e5).toFixed(1) + ' lakh') + ' shares' : '—';
@@ -243,6 +246,8 @@
     hv: T => ({ name: 'Historical volatility (20)', read: fmt(T.hv, 1) + '% a year', sig: 'Context for option premium' })
   };
   const rows = (T, keys) => keys.map(k => { try { return IND_ROWS[k](T); } catch (e) { return null; } }).filter(Boolean);
+  // every reading of the snapshot, keyed, for the full-toolkit table (same numbers as the core table)
+  F.indRows = T => { const o = {}; for (const k in IND_ROWS) { try { o[k] = IND_ROWS[k](T); } catch (e) { } } return o; };
 
   // ============================================================ shared trade maths
   const planTrade = (T, o) => {
@@ -460,7 +465,7 @@
     why.push('Master scorecard ' + msScore + '/10' + (msScore >= 8 ? ' → full planned size' : msScore >= 5 ? ' → half size or wait' : ' → skip'));
     if (isN(dNext) && dNext >= 0 && dNext <= 21) why.push('Results due ' + nextRes + ' — never initiate 1–2 days before');
     const ind = rows(T, ['gmma', 'ichi', 'dmi', 'aroon', 'trix', 'donch', 'darvas', 'obv', 'cmf', 'avwap', 'impulse', 'dma200', 'rs']);
-    const pats = { tf: 'daily', list: T.patD, primary: [22, 30, 37, 38, 41, 47, 49, 50, 51, 52, 53, 54, 58, 61, 64, 65, 67, 68, 69, 73, 80] };
+    const pats = { tf: 'daily', list: T.patD, primary: [22, 30, 37, 38, 39, 41, 42, 47, 49, 50, 51, 52, 53, 54, 58, 61, 64, 65, 67, 68, 69, 73, 74, 75, 80, 81] };
     return { goal: 'st', gates, killers, ms, msScore, playbooks: [{ name: 'Playbook B — the one-year core holding', steps: pbB }, { name: 'Playbook C — a few weeks to 3 months', steps: pbC }], verdict: { label, tone, why }, plan: { kind: 'positional', b: planB, c: planC }, ind, pats, dNext };
   };
 
@@ -627,6 +632,127 @@
   };
 
   F.evaluate = (goal, T, Fc, opt) => ({ lt: F.longTerm, st: F.shortTerm, sw: F.swing, id: F.intraday }[goal])(T, Fc, opt);
+
+  // ============================================================ one-page checklists (each volume's last page), Volume 1 screens and custom ratios, Volume 3 golden rules
+  const ck = (label, ok, value) => ({ label, ok: ok === null || ok === undefined ? null : !!ok, value: value || '' });
+  const all3 = arr => arr.some(x => x === false) ? false : arr.every(x => x === true) ? true : null;
+  const num = (x, test) => isN(x) ? test(x) : null;
+  const screen = (name, query, conds, manual) => {
+    const v = conds.map(c => c[1]), miss = conds.filter(c => c[1] === false).map(c => c[0]), unk = conds.filter(c => c[1] === null).map(c => c[0]);
+    return { name, query, manual, ok: all3(v), passed: v.filter(x => x === true).length + ' of ' + v.length + ' conditions met' + (miss.length ? ' · not met: ' + miss.join(', ') : '') + (unk.length ? ' · unknown: ' + unk.join(', ') : '') };
+  };
+  F.checklist = (goal, T, Fc, R, opt) => {
+    const f = Fc || {}, isFin = fin(f), today = (opt && opt.today) || F.today();
+    const B = (name, items) => ({ name, items });
+    const kHit = R.killers.filter(k => k.status === 'fail').length;
+    const killOk = kHit ? false : R.killers.every(k => k.status === 'pass') ? true : null;
+    const dLast = f.lastResult && f.lastResult.date ? daysBetween(f.lastResult.date, today) : null;
+    const dNext = f.nextResultDate ? daysBetween(today, f.nextResultDate) : null;
+    if (goal === 'lt') {
+      const ey = isN(f.pe) && f.pe > 0 ? 100 / f.pe : null;
+      const opmOk = isN(f.opm) && isN(f.opmAvg) ? f.opm - f.opmAvg < 5 : null;
+      const delev = isN(f.debtCr) && isN(f.debt5yAgoCr) && f.debt5yAgoCr > 0 ? f.debtCr / f.debt5yAgoCr : (isN(f.debtCr) && f.debtCr === 0 ? 0 : null);
+      const blocks = [
+        B('Universe', [ck('Market cap above ₹500 cr', num(f.mcapCr, x => x > 500), cr(f.mcapCr)), ck('Not an SME stock', typeof f.isSME === 'boolean' ? !f.isSME : null, f.isSME === true ? 'SME platform' : f.isSME === false ? 'main board' : ''), ck('Price above ₹20', T.price > 20, rs(T.price)), ck('Consolidated statements used', null, 'research reads consolidated figures')]),
+        B('Quality', isFin ? [ck('ROA above 1% (lenders)', num(f.roa, x => x > 1), fmt(f.roa, 2, '%')), ck('ROE above 13–15%', num(f.roe, x => x > 13), fmt(f.roe, 1, '%')), ck('Price to book 1–2.5×', num(f.pb, x => x >= 1 && x <= 2.5), fmt(f.pb, 2, '×'))]
+          : [ck('ROCE above 15%, latest and 5-yr average', isN(f.roce) && isN(f.roce5yAvg) ? f.roce > 15 && f.roce5yAvg > 15 : null, fmt(f.roce, 1, '%') + ' / ' + fmt(f.roce5yAvg, 1, '%')), ck('ROE above 15%', num(f.roe, x => x > 15), fmt(f.roe, 1, '%')), ck('ROA above 5–7%', num(f.roa, x => x > 5), fmt(f.roa, 1, '%'))]),
+        B('Solvency', isFin ? [ck('Leverage tests skipped for lenders (use capital adequacy)', null, isN(f.car) ? 'CAR ' + fmt(f.car, 1, '%') : '')]
+          : [ck('Debt to equity below 0.5', num(f.de, x => x < 0.5), fmt(f.de, 2)), ck('Interest cover above 4×', num(f.intCover, x => x > 4), fmt(f.intCover, 1, '×')), ck('Altman Z above 3', num(f.altmanZ, x => x > 3), fmt(f.altmanZ, 1)), ck('Contingent liabilities below 25% of net worth', num(f.contingentPctNW, x => x < 25), fmt(f.contingentPctNW, 1, '%'))]),
+        B('Growth', [ck('Sales 5Y above 10% and 3Y above 8%', isN(f.salesCagr5y) && isN(f.salesCagr3y) ? f.salesCagr5y > 10 && f.salesCagr3y > 8 : null, fmt(f.salesCagr5y, 1, '%') + ' / ' + fmt(f.salesCagr3y, 1, '%')), ck('Profit 5Y above 12%', num(f.profitCagr5y, x => x > 12), fmt(f.profitCagr5y, 1, '%')), ck('EPS growth within 2–3 points of profit growth', isN(f.epsCagr5y) && isN(f.profitCagr5y) ? Math.abs(f.epsCagr5y - f.profitCagr5y) <= 3 : null, fmt(f.epsCagr5y, 1, '%') + ' vs ' + fmt(f.profitCagr5y, 1, '%'))]),
+        B('Cash truth', [ck('5-yr CFO at least 80% of 5-yr PAT', num(f.cfoPat5y, x => x >= 0.8), isN(f.cfoPat5y) ? Math.round(f.cfoPat5y * 100) + '%' : ''), ck('Free cash flow positive over the cycle', num(f.fcf5yCr, x => x > 0), cr(f.fcf5yCr)), ck('Cash conversion cycle stable, under 60–90 days', isN(f.ccc) ? f.ccc < 90 && f.cccTrend !== 'worsening' : null, isN(f.ccc) ? fmt(f.ccc, 0) + ' days' + (f.cccTrend ? ', ' + f.cccTrend : '') : ''), ck('Debtor days not rising', isN(f.debtorDays) && isN(f.debtorDays3yAvg) ? f.debtorDays <= f.debtorDays3yAvg * 1.1 : null, fmt(f.debtorDays, 0) + ' vs ' + fmt(f.debtorDays3yAvg, 0) + ' (3-yr avg)')]),
+        B('Ownership', [ck('Promoter holding above 40%', num(f.promoterPct, x => x > 40), fmt(f.promoterPct, 1, '%')), ck('Pledge below 5%', num(f.pledgePct, x => x < 5), fmt(f.pledgePct, 1, '%')), ck('Promoter holding change of zero or more', num(f.promoterChg1y, x => x >= 0), pp(f.promoterChg1y)), ck('No auditor red flags', typeof f.auditorFlag === 'boolean' ? !f.auditorFlag : null, f.auditorNote || '')]),
+        B('Price', [ck('PE below 40 and below its own 5-yr median', isN(f.pe) ? f.pe < 40 && (!isN(f.pe5yMedian) || f.pe <= f.pe5yMedian) : null, fmt(f.pe, 1) + ' vs ' + fmt(f.pe5yMedian, 1)), ck('PEG below 1.5', num(f.peg, x => x < 1.5), fmt(f.peg, 2)), ck('Earnings yield above the 10-yr G-Sec (about 7%)', num(ey, x => x > 7), fmt(ey, 1, '%')), ck('Cyclicals priced on 5-yr average earnings', null, 'check by hand for cyclical businesses')]),
+        B('Kill-list', [ck('No forensic killer hit — any one means reject', killOk, kHit + ' of ' + R.killers.length + ' hit')]),
+        B('Entry and exit', [ck('Price above the 200-DMA, or buy in tranches', T.price > T.dma200, pp(T.ext200) + ' vs the 200-DMA'), ck('No thesis break: ROCE above 13–15%, no pledge, CFO in line, no promoter selling', all3([num(f.roce, x => x >= 13), num(f.pledgePct, x => x === 0), num(f.cfoPat5y, x => x >= 0.8), num(f.promoterChg1y, x => x >= 0)]), ''), ck('Trim past 5–8% of the portfolio; review every results season', null, 'portfolio rule')]),
+        B('Golden numbers', [['ROCE', f.roce, x => x >= 15, '15'], ['ROE', f.roe, x => x >= 15, '15'], ['D/E', f.de, x => x <= 0.5, '0.5'], ['Interest cover', f.intCover, x => x >= 4, '4'], ['CFO / PAT', f.cfoPat5y, x => x >= 0.8, '0.8'], ['Pledge', f.pledgePct, x => x <= 5, '5'], ['Piotroski', f.piotroski, x => x >= 7, '7'], ['Altman Z', f.altmanZ, x => x >= 3, '3'], ['PEG', f.peg, x => x <= 1, '1']].map(([k, v, t, g]) => ck(k + ' (golden number ' + g + ')', isFin && ['D/E', 'Interest cover', 'Altman Z'].includes(k) ? null : num(v, t), fmt(v, 2))))
+      ];
+      const q81 = [num(f.mcapCr, x => x > 500), num(f.roce, x => x > 15), num(f.roce5yAvg, x => x > 15), num(f.roe, x => x > 15), num(f.de, x => x < 0.5), num(f.intCover, x => x > 4), num(f.salesCagr5y, x => x > 10), num(f.profitCagr5y, x => x > 12), num(f.salesCagr3y, x => x > 8), num(f.promoterPct, x => x > 40), num(f.pledgePct, x => x < 5), num(f.pe, x => x < 40)];
+      const q82 = [num(f.pb, x => x < 1.5), num(f.piotroski, x => x >= 7), num(f.de, x => x < 1), num(f.mcapCr, x => x > 500)];
+      const screens = [
+        { name: 'Screen 8.1 — quality compounder', query: 'Market Capitalization > 500 AND Return on capital employed > 15 AND Average return on capital employed 5Years > 15 AND Return on equity > 15 AND Debt to equity < 0.5 AND Interest Coverage Ratio > 4 AND Sales growth 5Years > 10 AND Profit growth 5Years > 12 AND Sales growth 3Years > 8 AND Promoter holding > 40 AND Pledged percentage < 5 AND Price to Earning < 40',
+          ok: all3(q81), passed: q81.filter(x => x === true).length + ' of 12 conditions met' + (q81.some(x => x === null) ? ', ' + q81.filter(x => x === null).length + ' unknown' : ''),
+          manual: [ck('CFO vs PAT, 5-yr cumulative: at least 80%', num(f.cfoPat5y, x => x >= 0.8), isN(f.cfoPat5y) ? Math.round(f.cfoPat5y * 100) + '%' : ''), ck('OPM across 10 years stable or rising; latest not 5+ points above the 10-yr average', opmOk, fmt(f.opm, 1, '%') + ' vs ' + fmt(f.opmAvg, 1, '%')), ck('Debtor days and working-capital days flat or improving', f.wcTrend ? f.wcTrend !== 'worsening' : null, f.wcTrend || ''), ck('PE at or below own median, or justified by accelerating growth', isN(f.pe) && isN(f.pe5yMedian) ? f.pe <= f.pe5yMedian : null, fmt(f.pe, 1) + ' vs ' + fmt(f.pe5yMedian, 1) + (isN(f.industryPe) ? ' (industry ' + fmt(f.industryPe, 1) + ')' : '')), ck('Annual report and 2 concalls read: no related-party leaks, capex has a ROCE path, guidance credible', null, 'read the filings yourself')] },
+        { name: 'Screen 8.2 — deep value at panic bottoms', query: 'Price to book value < 1.5 AND Piotroski score >= 7 AND Debt to equity < 1 AND Market Capitalization > 500', ok: all3(q82), passed: q82.filter(x => x === true).length + ' of 4 conditions met', note: 'Works only as an 8–10 name equal-weight basket at points of maximum fear; every name must still clear the kill-list.' },
+        { name: 'Custom ratios 8.3', items: [ck('CFO / PAT (5-yr) at least 0.8 — profits are real', num(f.cfoPat5y, x => x >= 0.8), fmt(f.cfoPat5y, 2)), ck('Net debt / EBITDA below 2 (above 4 is fragile)', num(f.netDebtEbitda, x => x < 2), fmt(f.netDebtEbitda, 1)), ck('FCF yield above 4–5% — cash-cheap', num(f.fcfYield, x => x > 4), fmt(f.fcfYield, 1, '%')), ck('CWIP / gross block 10–30% (above 50% = stuck projects)', num(f.cwipPctGrossBlock, x => x <= 50), fmt(f.cwipPctGrossBlock, 0, '%')), ck('Deleveraging: debt ÷ debt 5 years back below 1', num(delev, x => x < 1), isN(delev) ? fmt(delev, 2) + (isN(f.debtCr) ? ' (' + cr(f.debtCr) + ' now)' : '') : '')] }
+      ];
+      return { title: 'Volume 1 one-page checklist', blocks, screens };
+    }
+    if (goal === 'st') {
+      const q = f.q || {};
+      const nearMA = [T.sma50, T.ema20, T.avwapLow].some(m => isN(m) && Math.abs(T.price / m - 1) <= 0.03);
+      const blocks = [
+        B('Universe', [ck('Market cap above ₹1,000 cr', num(f.mcapCr, x => x > 1000), cr(f.mcapCr)), ck('Not an SME stock', typeof f.isSME === 'boolean' ? !f.isSME : null, ''), ck('Price above ₹20', T.price > 20, rs(T.price)), ck('Result filed recently (last 90 days)', num(dLast, x => x <= 90), isN(dLast) ? Math.round(dLast) + ' days ago' : '')]),
+        B('Results stack', [ck('Quarterly sales up more than 15% YoY', num(q.salesYoY, x => x > 15), pp(q.salesYoY)), ck('Quarterly profit up more than 20% YoY', num(q.patYoY, x => x > 20), pp(q.patYoY)), ck('OPM at least last quarter and the year-ago quarter', isN(q.opm) && isN(q.opmPrevQ) && isN(q.opmYearAgoQ) ? q.opm >= q.opmPrevQ && q.opm >= q.opmYearAgoQ : null, fmt(q.opm, 1, '%')), ck('2-year stack confirms', num(q.sales2yStack, x => x > 15), pp(q.sales2yStack)), ck('Growth is operating, not one-offs', typeof q.oneOffs === 'boolean' ? !q.oneOffs : null, q.oneOffNote || '')]),
+        B('Tape stack', [ck('Price above the 200-DMA', T.price > T.dma200, pp(T.ext200)), ck('3-month return above zero', num(T.ret.m3, x => x > 0), pp(T.ret.m3)), ck('Within 20% of the 52-week high', T.offHigh < 20, fmt(T.offHigh, 1, '% below')), ck('Golden cross intact (for the 1-year plan)', T.golden, T.golden ? '50-DMA above 200-DMA' : '50-DMA below 200-DMA')]),
+        B('Flows', [ck('FII change zero or more', num(f.fiiChgQ, x => x >= 0), pp(f.fiiChgQ)), ck('DII change zero or more', num(f.diiChgQ, x => x >= 0), pp(f.diiChgQ)), ck('Pledge below 10%', num(f.pledgePct, x => x < 10), fmt(f.pledgePct, 1, '%')), ck('No retail-froth shareholder spike', typeof f.shareholderSpike === 'boolean' ? !f.shareholderSpike : null, '')]),
+        B('Entry', [ck('Near (just after) results', num(dLast, x => x <= 30), isN(dLast) ? Math.round(dLast) + ' days since the result' : ''), ck('Pullback to the 50-DMA, EMA20 or anchored VWAP (within 3%)', nearMA, ''), ck('RSI bouncing from 40–50', T.rsi >= 40 && T.rsi <= 55 && T.rsiUp, 'RSI ' + fmt(T.rsi, 0) + (T.rsiUp ? ' rising' : ' falling')), ck('Not 1–2 days before a result', isN(dNext) ? !(dNext >= 0 && dNext <= 2) : true, isN(dNext) ? 'next result in ' + Math.round(dNext) + ' days' : 'no date announced')]),
+        B('Exit', [ck('No exit signal: close above the 50-DMA, or no heavy volume on a break', !(T.price < T.sma50 && T.volRatio >= 1.5), 'close ' + (T.price < T.sma50 ? 'below' : 'above') + ' the 50-DMA · volume ' + fmt(T.volRatio, 2) + '×'), ck('10–15% trailing stop, reviewed quarterly', null, 'set it with the order'), ck('Leave on the result that breaks the streak', typeof q.streakBroken === 'boolean' ? !q.streakBroken : null, q.streakBroken ? 'streak broken' : '')]),
+        B('Kill-list', [ck('No result-season killer hit — any one means reject', killOk, kHit + ' of ' + R.killers.length + ' hit')]),
+        B('Honesty', [ck('Trending market for this game (ADX above 20)', T.adx > 20, 'ADX ' + fmt(T.adx, 0)), ck('Size so one bad result stings, not kills (it can gap 10–15%)', null, 'position-size rule')])
+      ];
+      const screens = [screen('Earnings momentum screen (1–6 months)', 'Market Capitalization > 1000 AND YOY Quarterly sales growth > 15 AND YOY Quarterly profit growth > 20 AND OPM latest quarter > OPM preceding quarter AND OPM latest quarter > OPM preceding year quarter AND Current price > DMA 200 AND Return over 3months > 0 AND Pledged percentage < 10 AND Down from 52w high < 20', [
+        ['market cap', num(f.mcapCr, x => x > 1000)], ['sales YoY', num(q.salesYoY, x => x > 15)], ['profit YoY', num(q.patYoY, x => x > 20)], ['OPM vs last quarter', isN(q.opm) && isN(q.opmPrevQ) ? q.opm > q.opmPrevQ : null], ['OPM vs year ago', isN(q.opm) && isN(q.opmYearAgoQ) ? q.opm > q.opmYearAgoQ : null], ['price above 200-DMA', T.price > T.dma200], ['3-month return', num(T.ret.m3, x => x > 0)], ['pledge', num(f.pledgePct, x => x < 10)], ['within 20% of high', T.offHigh < 20]],
+        [ck('FII and DII holdings not falling', isN(f.fiiChgQ) && isN(f.diiChgQ) ? f.fiiChgQ >= 0 && f.diiChgQ >= 0 : null, pp(f.fiiChgQ) + ' / ' + pp(f.diiChgQ)), ck('Growth is operating, not other income or a tax write-back', typeof q.oneOffs === 'boolean' ? !q.oneOffs : null, q.oneOffNote || ''), ck('Not 1–2 days before the next result', isN(dNext) ? !(dNext >= 0 && dNext <= 2) : null, isN(dNext) ? Math.round(dNext) + ' days to the result' : ''), ck('Two-year sales stack is positive, not a weak base', num(q.sales2yStack, x => x > 0), pp(q.sales2yStack))])];
+      return { title: 'Volume 2 one-page checklist', blocks, screens };
+    }
+    if (goal === 'sw') {
+      const pb = T.rsi >= 40 && T.rsi <= 60 && (Math.abs(T.price - T.ema21) <= 1.5 * T.atr || Math.abs(T.price - T.bbMid) <= 1.5 * T.atr);
+      const brk = T.offHigh < 5 && T.volRatio >= 1.5;
+      const ign = (T.macdCross && T.macdCross.type === 'bull' && T.macdCross.ago <= 3) || (T.wkCross && T.wkCross.type === 'golden' && T.wkCross.weeksAgo <= 2);
+      const trig = T.patD.some(p => p.ago <= 2 && p.bias === 'bull' && [1, 18, 19].includes(p.n));
+      const p = R.plan && R.plan.p, stopPct = p ? (p.entry - p.stop) / p.entry * 100 : null;
+      const lvl = [T.ema21, T.sma50, T.bbMid, T.supports[0] && T.supports[0].p].filter(isN).filter(m => Math.abs(T.price / m - 1) <= 0.03).length;
+      const conf = T.patD.find(p => p.ago <= 3 && R.pats.primary.includes(p.n) && p.bias !== 'neutral');
+      const dN = R.dNext;
+      const blocks = [
+        B('Universe', [ck('Market cap above ₹2,000 cr', num(f.mcapCr, x => x > 2000), cr(f.mcapCr)), ck('1-month average volume above 5 lakh shares', num(f.avgVol1mNse, x => x > 5e5), lakh(f.avgVol1mNse)), ck('Not an SME stock', typeof f.isSME === 'boolean' ? !f.isSME : null, ''), ck('Pledge below 10%', num(f.pledgePct, x => x < 10), fmt(f.pledgePct, 1, '%'))]),
+        B('Trend gate', [ck('Price above the 50-DMA, 50-DMA above the 200-DMA', T.price > T.sma50 && T.sma50 > T.dma200, rs(T.price) + ' · ' + rs(T.sma50) + ' · ' + rs(T.dma200)), ck('6-month return above zero', num(T.ret.m6, x => x > 0), pp(T.ret.m6)), ck('Not 25% or more above the 200-DMA', T.ext200 < 25, pp(T.ext200)), ck('Nifty not in a downtrend', T.nifty ? !T.nifty.downtrend : null, T.nifty ? (T.nifty.above40 ? 'Nifty above its 40-week average' : 'Nifty below its 40-week average') : '')]),
+        B('Entry frames — one is enough', [ck('Pullback: RSI 40–60 at EMA21 or the Bollinger mid-line', pb, 'RSI ' + fmt(T.rsi, 0)), ck('Breakout: under 5% from the 52-week high with volume 1.5–2× average', brk, fmt(T.offHigh, 1) + '% below the high · volume ' + fmt(T.volRatio, 2) + '×'), ck('Fresh ignition: golden cross or MACD cross', !!ign, T.macdCross ? T.macdCross.type + ' MACD cross ' + T.macdCross.ago + ' days ago' : 'no recent cross')]),
+        B('Trigger — no trigger, no trade', [ck('Hammer, engulfing or piercing at the level', trig, ''), ck('RSI turning up', T.rsiUp, ''), ck('Volume up-tick', T.volRatio >= 1, fmt(T.volRatio, 2) + '× average')]),
+        B('Risk', [ck('Stop 3–6% below the swing low, placed with the entry', isN(stopPct) ? stopPct >= 2.5 && stopPct <= 6.5 : null, isN(stopPct) ? fmt(stopPct, 1) + '% below entry' : ''), ck('Risk at most 1% of capital', opt && isN(opt.riskPct) ? opt.riskPct <= 1 : null, opt ? opt.riskPct + '%' : ''), ck('Reward to risk at least 2:1', p && p.best ? p.best.rr >= 2 : null, p && p.best ? fmt(p.best.rr, 1) + ':1' : ''), ck('At most 4–6 open positions; 10–15 session time stop', null, 'book rule')]),
+        B('Manage', [ck('Hold: close above EMA21 and SuperTrend green', T.price > T.ema21 && T.stUp, 'EMA21 ' + rs(T.ema21) + ' · SuperTrend ' + (T.stUp ? 'green' : 'red'))]),
+        B('Kill-list', [ck('No swing killer hit — any one means reject or exit', killOk, kHit + ' of ' + R.killers.length + ' hit')]),
+        B('Scorecard', [ck('Master scorecard 8–10 for full size (5–7 half, below 5 skip)', R.msScore >= 8 ? true : R.msScore < 5 ? false : null, R.msScore + '/10')])
+      ];
+      const rules = [
+        ck('1. Trend and location first — uptrend and price at a level', T.price > T.sma50 && lvl > 0, lvl ? lvl + ' level(s) within 3%' : 'no level within 3%'),
+        ck('2. Wait for confirmation', conf ? conf.conf === 'confirmed' : null, conf ? conf.name + ' (' + (conf.conf || 'n/a') + ')' : 'no fresh pattern'),
+        ck('3. Volume is the lie-detector — signal volume above average', T.volRatio >= 1.5 ? true : T.volRatio < 1 ? false : null, fmt(T.volRatio, 2) + '× average'),
+        ck('4. The stop-loss is non-negotiable', p ? true : null, p ? 'stop ' + rs(p.stop) : 'no plan yet'),
+        ck('5. Reward to risk at least 1:2', p && p.best ? p.best.rr >= 2 : null, p && p.best ? fmt(p.best.rr, 1) + ':1' : ''),
+        ck('6. Size by risk, not by tip — 1–2% of capital', opt && isN(opt.riskPct) ? opt.riskPct <= 2 : null, opt ? opt.riskPct + '% per trade' : ''),
+        ck('7. Higher timeframe wins — weekly trend agrees', T.wmacd > T.wmacdSig && T.price > T.dma200, 'weekly MACD ' + (T.wmacd > T.wmacdSig ? 'above' : 'below') + ' signal · ' + pp(T.ext200) + ' vs 200-DMA'),
+        ck('8. Confluence multiplies edge — two or more things at the level', lvl + (trig ? 1 : 0) >= 2, (lvl + (trig ? 1 : 0)) + ' found'),
+        ck('9. Avoid the news-grenade — no event in the window', isN(dN) ? !(dN >= 0 && dN <= 21) && !f.eventInWindow : (f.eventInWindow ? false : null), f.eventInWindow || (isN(dN) ? 'next result in ' + Math.round(dN) + ' days' : '')),
+        ck('10. Probabilities, not prophecies — lose small when wrong', null, 'mindset')
+      ];
+      const mistakes = ['Indicator overload and clones — use 3–4 tools from different families', 'Fading strong trends — RSI can stay above 70 for weeks', 'No higher-timeframe context — always go top-down', 'Trading the chop — filter with ADX above 20, or CHOP / VHF', 'Using repainting tools live — ZigZag and the latest fractal change after the fact', 'Acting on divergence alone — wait for price confirmation', 'Curve-fitting settings — standard settings plus discipline', 'Same settings for every stock — let ATR adapt stops and size', 'Fighting the index — no longs while the Nifty is in a clear downtrend', 'Confusing look-alikes — the two MFIs and the two RVIs are different tools', 'No journal, no review'];
+      const liquid = [['market cap', num(f.mcapCr, x => x > 2000)], ['1-month average volume', num(f.avgVol1mNse, x => x > 5e5)]];
+      const mc = liquid[0], volUp = T.volRatio > 1;
+      const yoy = f.q && isN(f.q.patYoY) ? f.q.patYoY : f.profitYoYQ;
+      const screens = [
+        screen('Screen A — pullback in an uptrend', 'Market Capitalization > 2000 AND Volume 1month average > 500000 AND Current price > DMA 50 AND DMA 50 > DMA 200 AND RSI > 40 AND RSI < 60 AND Return over 6months > 0 AND Pledged percentage < 10', [...liquid, ['price above 50-DMA', T.price > T.sma50], ['50 above 200-DMA', T.sma50 > T.dma200], ['RSI 40–60', T.rsi > 40 && T.rsi < 60], ['6-month return', num(T.ret.m6, x => x > 0)], ['pledge', num(f.pledgePct, x => x < 10)]]),
+        screen('Screen B1 — golden cross today', 'Market Capitalization > 2000 AND Volume 1month average > 500000 AND DMA 50 > DMA 200 AND DMA 50 previous day < DMA 200 previous day', [...liquid, ['50 above 200-DMA today', T.sma50 > T.dma200], ['50 below 200-DMA yesterday', isN(T.sma50Prev) && isN(T.dma200Prev) ? T.sma50Prev < T.dma200Prev : null]]),
+        screen('Screen B2 — MACD bull cross today', 'Market Capitalization > 2000 AND Volume > Volume 1month average AND MACD > MACD Signal AND MACD Previous Day < MACD Signal Previous Day AND Current price > DMA 200', [mc, ['volume above its average', volUp], ['MACD crossed up today', !!(T.macdCross && T.macdCross.type === 'bull' && T.macdCross.ago === 0)], ['price above 200-DMA', T.price > T.dma200]]),
+        screen('Screen C — 52-week-high breakout', 'Market Capitalization > 2000 AND Down from 52w high < 5 AND Volume > Volume 1month average AND YOY Quarterly profit growth > 15', [mc, ['under 5% from the high', T.offHigh < 5], ['volume above its average', volUp], ['profit YoY above 15%', num(yoy, x => x > 15)]])
+      ];
+      return { title: 'Volume 3 one-page checklist', blocks, rules, mistakes, screens };
+    }
+    if (goal === 'id') {
+      const blocks = [
+        B('Universe (evening)', [ck('Market cap above ₹5,000 cr', num(f.mcapCr, x => x > 5000), cr(f.mcapCr)), ck('1-month average volume above 10 lakh shares', num(f.avgVol1mNse, x => x > 1e6), lakh(f.avgVol1mNse)), ck('Price between ₹100 and ₹5,000', T.price > 100 && T.price < 5000, rs(T.price)), ck('At least one in-play overlay', R.inPlay.some(x => x.ok), R.inPlay.filter(x => x.ok).length + ' of 5')]),
+        B('Pre-market', [ck('CPR width read (narrow = trend day)', null, T.cprType + ' · ' + fmt(T.piv.width, 2) + '%'), ck('Pivots and previous-day high / low noted', null, 'P ' + rs(T.piv.p) + ' · PDH ' + rs(T.pdh) + ' · PDL ' + rs(T.pdl)), ck('Global cues and India VIX checked', f.globalCues || isN(f.indiaVix) ? true : null, (isN(f.indiaVix) ? 'VIX ' + fmt(f.indiaVix, 1) : '') + (f.globalCues ? ' · ' + f.globalCues : '')), ck('Plan written: entry, stop, target, size', null, 'before the open')]),
+        B('Direction', [ck('Long only above VWAP and CPR with SuperTrend green; short only below', null, 'decided at the open · pre-open bias ' + R.bias), ck('Opening range first; no blind first-5-minute trades', null, 'clock rule')]),
+        B('Risk', [ck('Stop with every order (far side of VWAP or 1× ATR)', null, 'daily ATR ' + rs(T.atr)), ck('A stop-out costs at most 0.5–1% of capital', opt && isN(opt.riskPct) ? opt.riskPct <= 1 : null, opt ? opt.riskPct + '%' : ''), ck('Max daily loss 1–2%, then close the terminal', null, opt ? rs(opt.capital * 0.01) + '–' + rs(opt.capital * 0.02) : '')]),
+        B('Clock', [ck('No fresh trades after about 3:00 pm; square off 3:15–3:20 pm; skip the 12–1 pm lull', null, 'clock rule')]),
+        B('F&O', [ck('Price up with OI up = strong', f.oi && f.oi.read ? f.oi.read === 'long buildup' : null, f.oi && f.oi.read ? f.oi.read : 'needs F&O data'), ck('Resistance at the max call-OI strike, support at the max put-OI strike', null, f.oi && isN(f.oi.maxCallOiStrike) ? rs(f.oi.maxPutOiStrike) + ' – ' + rs(f.oi.maxCallOiStrike) : ''), ck('HV checked against IV before buying premium', isN(f.iv) && isN(T.hv) ? f.iv <= T.hv * 1.2 : null, 'HV ' + fmt(T.hv, 1, '%') + (isN(f.iv) ? ' · IV ' + fmt(f.iv, 1, '%') : ''))]),
+        B('Kill-list', [ck('No candidate killer hit; behaviour rules kept', killOk, kHit + ' of ' + R.killers.length + ' hit')]),
+        B('Reality', [ck('SEBI: 71% of intraday traders lose; six months of journal with no edge = move up a timeframe', null, 'read it daily')])
+      ];
+      return { title: 'Volume 4 one-page checklist', blocks };
+    }
+    return null;
+  };
 
   // ============================================================ what each report checks (shown before a run)
   F.GOALS = root.FRAME_GOALS || {};

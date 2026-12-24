@@ -240,7 +240,11 @@ fieldset{border:0;padding:0;margin:0}
 .bd.ok{background:var(--ink);color:var(--bg)}.bd.no{background:var(--red);color:#fff}.bd.na{border:1px solid var(--grey);color:var(--grey)}
 tr.s-fail td:first-child{color:var(--red);font-weight:600}
 tr.now td{font-weight:700;border-bottom:2px solid var(--ink)}
-.sig{font-weight:700;font-size:14px}.sig.sg-r{color:var(--red)}
+.sig{font-weight:700;font-size:14px}.sig.sg-r{color:var(--red)}.sig.sg-na{color:var(--grey);font-weight:600}
+tr.t-na td{color:var(--grey)}
+details.kit{border-top:1px solid color-mix(in srgb,var(--grey) 35%,transparent)}
+details.kit summary .mut{font-weight:400;font-size:14px;margin-left:6px}
+pre.q{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--fill);padding:10px 12px;margin:6px 0 10px}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 20px;margin-top:14px}
 .kv div{border-top:1px solid var(--ink);padding-top:6px}
 .kv span{display:block;font-size:13px;color:var(--grey)}.kv b{font-weight:700}
@@ -253,6 +257,11 @@ tr.now td{font-weight:700;border-bottom:2px solid var(--ink)}
 .chk li{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--grey) 35%,transparent)}
 .chk li.n>span:first-child{color:var(--grey)}
 .chk small{color:var(--grey)}
+.chk .bd{flex-shrink:0}
+.chk li>span:first-child{min-width:0}
+.two>div{min-width:0}
+.rc .scroll+p,.rc .scroll+h4,details.kit .scroll+p{margin-top:14px}
+.rc .scroll+.scroll{margin-top:22px}
 .plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px 22px;margin-bottom:14px}
 .plan div{border-top:3px solid var(--ink);padding-top:8px}
 .plan span{display:block;font-size:13px;color:var(--grey)}
@@ -364,6 +373,8 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
 <script src="frame.js"></script>
 <script src="shim.js"></script>
 <script src="schema.js"></script>
+<script src="tools.js"></script>
+<script src="more.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

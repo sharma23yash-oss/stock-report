@@ -15,16 +15,16 @@
     25: ['Kicker', 5, 'I'], 26: ['Kicking', 5, 'I'], 27: ['Meeting / counterattack lines', 3, 'W'], 28: ['Above / below the stomach', 3, 'W'],
     29: ['Dark cloud cover', 4, 'W'], 30: ['Matching high', 3, 'S'], 31: ['Descending hawk', 3, 'W'], 32: ['Morning star', 5, 'L'],
     33: ['Morning doji star', 5, 'L'], 34: ['Three white soldiers', 5, 'L'], 35: ['Three inside', 4, 'W'], 36: ['Three outside', 4, 'W'],
-    37: ['Stick sandwich', 3, 'S'], 38: ['Unique three-river bottom', 3, 'S'], 40: ['Abandoned baby', 5, 'L'], 41: ['Ladder bottom', 3, 'S'],
+    37: ['Stick sandwich', 3, 'S'], 38: ['Unique three-river bottom', 3, 'S'], 39: ['Three stars in the south', 3, 'S'], 40: ['Abandoned baby', 5, 'L'], 41: ['Ladder bottom', 3, 'S'], 42: ['Concealing baby swallow', 4, 'S'],
     43: ['Three line strike', 3, 'W'], 44: ['Evening star', 5, 'L'], 45: ['Evening doji star', 5, 'L'], 46: ['Three black crows', 5, 'L'],
     47: ['Identical three crows', 4, 'S'], 48: ['Two crows', 3, 'W'], 49: ['Upside gap two crows', 3, 'S'], 50: ['Advance block', 3, 'S'],
     51: ['Deliberation', 3, 'S'], 52: ['Ladder top', 3, 'S'], 53: ['Rising three methods', 4, 'S'], 54: ['Falling three methods', 4, 'S'],
-    55: ['Upside tasuki gap', 3, 'W'], 56: ['Downside tasuki gap', 3, 'W'], 58: ['Mat hold', 4, 'S'], 59: ['Rising window', 4, 'W'],
+    55: ['Upside tasuki gap', 3, 'W'], 56: ['Downside tasuki gap', 3, 'W'], 57: ['Tasuki line', 2, 'W'], 58: ['Mat hold', 4, 'S'], 59: ['Rising window', 4, 'W'],
     60: ['Falling window', 4, 'W'], 61: ['Side-by-side white lines', 3, 'S'], 62: ['Separating lines', 3, 'W'], 63: ['On-neck / in-neck / thrusting', 3, 'W'],
-    64: ['Gap three methods', 3, 'S'], 65: ['Price gapping play', 3, 'S'], 67: ['Tower top / bottom', 3, 'S'], 68: ['Breakaway', 3, 'S'],
+    64: ['Gap three methods', 3, 'S'], 65: ['Price gapping play', 3, 'S'], 66: ['Dumpling top / fry-pan bottom', 3, 'L'], 67: ['Tower top / bottom', 3, 'S'], 68: ['Breakaway', 3, 'S'],
     69: ['Eight-ten-twelve new price lines', 2, 'S'], 70: ['Star', 2, 'L'], 71: ['San-zan (three mountains)', 4, 'L'], 72: ['San-sen (three rivers)', 4, 'L'],
-    73: ['San-ku (three gaps)', 3, 'S'], 76: ['Master candle', 3, 'I'], 77: ['Inside bar', 3, 'I'], 78: ['Outside bar', 3, 'I'],
-    79: ['Hikkake', 3, 'I'], 80: ['Heikin-ashi trend', 4, 'S'], 82: ['Fair value gap', 3, 'I'], 83: ['Order block', 3, 'I'], 84: ['Turtle soup', 3, 'I']
+    73: ['San-ku (three gaps)', 3, 'S'], 74: ['San-pei (three parallel lines)', 4, 'S'], 75: ['San-po (three methods)', 4, 'S'], 76: ['Master candle', 3, 'I'], 77: ['Inside bar', 3, 'I'], 78: ['Outside bar', 3, 'I'],
+    79: ['Hikkake', 3, 'I'], 80: ['Heikin-ashi trend', 4, 'S'], 81: ['Renko bricks', 4, 'S'], 82: ['Fair value gap', 3, 'I'], 83: ['Order block', 3, 'I'], 84: ['Turtle soup', 3, 'I']
   };
 
   // Trade plan text per pattern (encyclopedia rules, shortened). Templates fill the rest.
@@ -63,7 +63,14 @@
     80: ['Ride the trend while candles keep one colour with no opposing wicks', 'A colour flip with an opposing wick', 'Trail'],
     82: ['Expect price to revisit the gap; trade a reaction inside the zone, with the trend', 'Beyond the far edge of the gap', 'The swing that created the gap'],
     83: ['Buy (sell) a return into the order block with a reversal candle', 'Beyond the block\u2019s far edge', 'The swing that broke structure'],
-    84: ['Buy (sell) back inside the old 20-bar extreme after the false break', 'Beyond the new extreme', 'The middle, then the far side of the range']
+    84: ['Buy (sell) back inside the old 20-bar extreme after the false break', 'Beyond the new extreme', 'The middle, then the far side of the range'],
+    39: ['Buy on a green confirmation after candle 3', 'Below the lowest low of the trio', '1×\u20132× risk; the prior swing high'],
+    42: ['Buy on a green confirmation after the fourth candle', 'Below the capitulation low', '1×\u20132× risk; the prior swing high'],
+    57: ['Trade as the trend resumes past the first candle', 'Beyond the pullback candle\u2019s extreme', 'Trend continuation; trail'],
+    66: ['Buy the fry-pan gap-up / sell the dumpling gap-down', 'Below the bowl (bull) / above the dome (bear)', 'A large, slow measured move; trail'],
+    74: ['Trade with the three parallel candles (buy soldiers, sell crows)', 'Beyond the first line\u2019s extreme', 'Trend continuation; trail'],
+    75: ['Enter on the breakout that resumes the trend (candle 5)', 'Beyond the three resting candles', 'Measured move; trail'],
+    81: ['Buy when a green brick prints / sell when a red brick prints', 'One brick beyond entry', 'Ride the bricks; exit on the first opposite brick']
   };
   P.plan = (n, kind, bias) => {
     const key = kind === 'warning' ? (bias === 'bear' ? 'warnBear' : 'warnBull')
@@ -173,6 +180,11 @@
         const pos = R(i) ? (c[i] - l[i]) / R(i) : 0.5;
         add(78, i, 2, pos >= 0.67 ? 'bull' : pos <= 0.33 ? 'bear' : 'neutral', pos >= 0.67 || pos <= 0.33 ? 'continuation' : 'indecision', { zone: [l[i], h[i]] });
       }
+      if (i >= 1) {
+        const j = i - 1;
+        if (t2 === 'up' && up(j) && longB(j) && dn(i) && B(i) <= 0.6 * B(j) && o[i] >= c[j] && o[i] <= h[j] && c[i] > mid(j)) add(57, i, 2, 'bull', 'continuation', { name: 'Upside tasuki line' });
+        if (t2 === 'down' && dn(j) && longB(j) && up(i) && B(i) <= 0.6 * B(j) && o[i] <= c[j] && o[i] >= l[j] && c[i] < mid(j)) add(57, i, 2, 'bear', 'continuation', { name: 'Downside tasuki line' });
+      }
       // ---------- three candles (s = first)
       const s = i - 2;
       if (s >= 1) {
@@ -191,6 +203,14 @@
         if (t3 !== 'down' && crow(s) && crow(midS) && crow(i) && c[midS] < c[s] && c[i] < c[midS] && o[midS] <= o[s] && o[midS] >= c[s] && o[i] <= o[midS] && o[i] >= c[midS]) {
           if (eq(o[midS], c[s], 0.003) && eq(o[i], c[midS], 0.003)) add(47, i, 3, 'bear', 'reversal'); else add(46, i, 3, 'bear', 'reversal');
         }
+        // three stars in the south: shrinking reds, each low higher, the last a small marubozu inside candle 2
+        if (t3 === 'down' && dn(s) && longB(s) && D(s) >= 0.3 * R(s) && dn(midS) && B(midS) < B(s) && o[midS] < o[s] && o[midS] > c[s] && l[midS] > l[s]
+          && dn(i) && B(i) < B(midS) && h[i] <= h[midS] && l[i] >= l[midS] && U(i) <= 0.15 * R(i) && D(i) <= 0.15 * R(i)) add(39, i, 3, 'bull', 'reversal');
+        // san-pei: three same-colour candles in a row, each closing beyond the last
+        const line = (k, bull) => (bull ? up(k) : dn(k)) && B(k) >= 0.55 * R(k) && B(k) >= 1.1 * aB(k);
+        const opensIn = k => o[k] >= Math.min(o[k - 1], c[k - 1]) * 0.997 && o[k] <= Math.max(o[k - 1], c[k - 1]) * 1.003;
+        if (line(s, true) && line(midS, true) && line(i, true) && opensIn(midS) && opensIn(i) && c[midS] > c[s] && c[i] > c[midS]) add(74, i, 3, 'bull', t3 === 'up' ? 'continuation' : 'reversal', { name: 'San-pei: three white soldiers' });
+        if (line(s, false) && line(midS, false) && line(i, false) && opensIn(midS) && opensIn(i) && c[midS] < c[s] && c[i] < c[midS]) add(74, i, 3, 'bear', t3 === 'down' ? 'continuation' : 'reversal', { name: 'San-pei: three black crows' });
         // three inside / outside: harami or engulfing on (s, s+1) confirmed by candle 3
         if (t3 === 'down' && dn(s) && longB(s) && up(midS) && top(midS) <= o[s] && bot(midS) >= c[s] && up(i) && c[i] > o[s]) add(35, i, 3, 'bull', 'reversal', { name: 'Three inside up' });
         if (t3 === 'up' && up(s) && longB(s) && dn(midS) && top(midS) <= c[s] && bot(midS) >= o[s] && dn(i) && c[i] < o[s]) add(35, i, 3, 'bear', 'reversal', { name: 'Three inside down' });
@@ -221,8 +241,15 @@
         if (up(f) && up(f + 1) && up(f + 2) && c[f + 1] > c[f] && c[f + 2] > c[f + 1] && dn(i) && o[i] >= c[f + 2] && c[i] <= o[f]) add(43, i, 4, 'bull', 'continuation', { name: 'Bullish three line strike' });
         if (dn(f) && dn(f + 1) && dn(f + 2) && c[f + 1] < c[f] && c[f + 2] < c[f + 1] && up(i) && o[i] <= c[f + 2] && c[i] >= o[f]) add(43, i, 4, 'bear', 'continuation', { name: 'Bearish three line strike' });
       }
+      if (f >= 1) {
+        const mz = k => dn(k) && B(k) >= 0.85 * R(k);
+        if (tr(f) === 'down' && mz(f) && mz(f + 1) && dn(f + 2) && o[f + 2] < c[f + 1] && h[f + 2] > c[f + 1] && dn(i) && o[i] > h[f + 2] && c[i] < l[f + 2]) add(42, i, 4, 'bull', 'reversal');
+      }
       const g = i - 4;
       if (g >= 1) {
+        const rest = k => B(k) <= 0.6 * B(g) && h[k] <= h[g] + 0.25 * R(g) && l[k] >= l[g] - 0.25 * R(g);
+        if (up(g) && longB(g) && [g + 1, g + 2, g + 3].every(rest) && up(i) && c[i] > Math.max(h[g], h[g + 1], h[g + 2], h[g + 3])) add(75, i, 5, 'bull', 'continuation', { name: 'San-po: rising three methods' });
+        if (dn(g) && longB(g) && [g + 1, g + 2, g + 3].every(rest) && dn(i) && c[i] < Math.min(l[g], l[g + 1], l[g + 2], l[g + 3])) add(75, i, 5, 'bear', 'continuation', { name: 'San-po: falling three methods' });
         const tg = tr(g), inside = k => h[k] <= h[g] * 1.002 && l[k] >= l[g] * 0.998 && B(k) <= 0.6 * B(g);
         const reds = [g + 1, g + 2, g + 3].filter(dn).length, greens = 3 - reds;
         if (up(g) && longB(g) && [g + 1, g + 2, g + 3].every(inside) && reds >= 2 && up(i) && c[i] > c[g]) add(53, i, 5, 'bull', 'continuation');
@@ -304,6 +331,51 @@
     const tt = triple(peaks, k => h[k], true), tb = triple(troughs, k => l[k], false);
     if (tt) add(71, L, L - tt.tri[0] + 1, 'bear', 'reversal', { name: tt.done ? 'San-zan triple top (neckline broken)' : 'San-zan triple top (forming)', zone: [tt.neck, tt.extreme], conf: tt.done ? 'confirmed' : 'pending' });
     if (tb) add(72, L, L - tb.tri[0] + 1, 'bull', 'reversal', { name: tb.done ? 'San-sen triple bottom (neckline broken)' : 'San-sen triple bottom (forming)', zone: [tb.extreme, tb.neck], conf: tb.done ? 'confirmed' : 'pending' });
+    // dumpling top / fry-pan bottom: a rounded bowl or dome of 10-30 bars, then a gap away from it in the last 3 bars
+    for (let gi = L; gi >= Math.max(11, L - 2); gi--) {
+      const gapUp = l[gi] > h[gi - 1], gapDn = h[gi] < l[gi - 1];
+      if (!gapUp && !gapDn) continue;
+      let found = false;
+      for (const N of [30, 24, 18, 12]) {
+        const a = gi - N; if (a < 0) continue;
+        const ys = c.slice(a, gi), xs = ys.map((_, q) => q), m = ys.length;
+        const mx = xs.reduce((p, q) => p + q, 0) / m, my = ys.reduce((p, q) => p + q, 0) / m;
+        // quadratic fit y = A x^2 + Bx + C by least squares on centred x
+        const X = xs.map(q => q - mx), S2 = X.reduce((p, q) => p + q * q, 0), S4 = X.reduce((p, q) => p + q ** 4, 0);
+        const Sy = ys.reduce((p, q, k) => p + X[k] * (q - my), 0), S2y = ys.reduce((p, q, k) => p + X[k] * X[k] * (q - my), 0);
+        const A = S2y / (S4 - S2 * S2 / m), Bq = Sy / S2, C = my - A * S2 / m;
+        const fit = X.map(q => A * q * q + Bq * q + C), sst = ys.reduce((p, q) => p + (q - my) ** 2, 0), sse = ys.reduce((p, q, k) => p + (q - fit[k]) ** 2, 0);
+        const r2 = sst ? 1 - sse / sst : 0, vx = -Bq / (2 * A || 1e-9) + mx;
+        const depth = (Math.max(...ys) - Math.min(...ys)) / my;
+        if (r2 < 0.6 || depth < 0.05 || vx < m * 0.25 || vx > m * 0.75) continue;
+        if (gapUp && A > 0) { add(66, gi, N + 1, 'bull', 'reversal', { name: 'Fry-pan bottom (rounded base + gap up)', zone: [Math.min(...l.slice(a, gi)), h[gi - 1]] }); found = true; break; }
+        if (gapDn && A < 0) { add(66, gi, N + 1, 'bear', 'reversal', { name: 'Dumpling top (rounded top + gap down)', zone: [l[gi - 1], Math.max(...h.slice(a, gi))] }); found = true; break; }
+      }
+      if (found) break;
+    }
+    // renko bricks: box = 14-bar ATR at the last bar, built on closes over the last 60 bars
+    {
+      const trs = bars.map((x, q) => q ? Math.max(x.h - x.l, Math.abs(x.h - c[q - 1]), Math.abs(x.l - c[q - 1])) : x.h - x.l);
+      const box = trs.slice(-14).reduce((p, q) => p + q, 0) / Math.min(14, trs.length);
+      if (box > 0) {
+        const st = Math.max(0, L - 60), bricks = []; let base = c[st], dir = 0;
+        for (let q = st + 1; q <= L; q++) {
+          while (true) {
+            if (dir >= 0 && c[q] >= base + box) { base += box; dir = 1; bricks.push({ d: 1, q }); }
+            else if (dir <= 0 && c[q] <= base - box) { base -= box; dir = -1; bricks.push({ d: -1, q }); }
+            else if (dir === 1 && c[q] <= base - 2 * box) { base -= 2 * box; dir = -1; bricks.push({ d: -1, q }); }
+            else if (dir === -1 && c[q] >= base + 2 * box) { base += 2 * box; dir = 1; bricks.push({ d: 1, q }); }
+            else break;
+          }
+        }
+        const lb = bricks[bricks.length - 1], pb = bricks[bricks.length - 2];
+        if (lb && L - lb.q <= Math.max(2, lookback - 1)) {
+          const flip = pb && pb.d !== lb.d, run = bricks.slice().reverse().findIndex(b => b.d !== lb.d);
+          const k = run < 0 ? bricks.length : run;
+          add(81, lb.q, 1, lb.d > 0 ? 'bull' : 'bear', flip ? 'reversal' : 'continuation', { name: flip ? 'Renko: fresh ' + (lb.d > 0 ? 'green' : 'red') + ' brick after the opposite colour' : 'Renko: ' + k + ' ' + (lb.d > 0 ? 'green' : 'red') + ' bricks running', zone: [base - (lb.d > 0 ? box : 0), base + (lb.d < 0 ? box : 0)] });
+        }
+      }
+    }
     // heikin-ashi trend state
     {
       const ha = []; bars.forEach((x, q) => { const cc = (x.o + x.h + x.l + x.c) / 4, oo = q ? (ha[q - 1].o + ha[q - 1].c) / 2 : (x.o + x.c) / 2; ha.push({ o: oo, c: cc, h: Math.max(x.h, oo, cc), l: Math.min(x.l, oo, cc) }); });

@@ -60,7 +60,7 @@
 
   async function viaApi(prompt, opts, key) {
     const deep = opts.modelTier === 'complex';
-    const body = { model: deep ? 'claude-opus-5-6' : 'claude-sonnet-5-6', max_tokens: 8000, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: deep ? 12 : 8 }] };
+    const body = { model: deep ? 'claude-opus-5-6' : 'claude-sonnet-5-6', max_tokens: 16000, tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: deep ? 16 : 10 }] };
     let turn = [];
     for (let round = 0; round < 5; round++) {
       const messages = [{ role: 'user', content: prompt }];

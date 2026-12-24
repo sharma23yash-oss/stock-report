@@ -183,7 +183,7 @@ Reply with only one JSON object inside a \`\`\`json code block, with these keys:
 ${SCHEMA.common},
 ${SCHEMA[goalK]}
 }
-Keep every string under 220 characters and every list within its maximum.`;
+Keep every string under 220 characters and every list within its maximum. Keep the whole answer compact: do not add keys, comments or explanation outside the JSON.`;
   }
   const looksNum = /^[₹\s]*[-+]?[\d,]*\.?\d+\s*(%|x|×|cr)?$/i;
   function coerce(o) {
@@ -279,7 +279,11 @@ Keep every string under 220 characters and every list within its maximum.`;
       step('res', rr.facts ? 'ok' : 'err', rr.facts ? (rr.sources.length + ' web sources') : 'price data only');
       step('eval', 'on');
       meta = { ...meta, sym: rsv.sym, name: rsv.name, steps: adj.steps.map(s => ({ day: s.day, ratio: s.ratio })), note: rr.note, web: rr.web };
-      const rec = { id: rsv.sym + ':' + goal + ':' + T.date, meta, T, facts: rr.facts, sources: rr.sources };
+      let kit = null;
+      try { if (window.TOOLS) { const R0 = F.evaluate(goal, T, rr.facts, { capital, riskPct, today: meta.at.slice(0, 10) }); kit = window.TOOLS.run(goal, { daily: adj.daily, weekly: adj.weekly.slice(-600), T, facts: rr.facts, R: R0, mainRows: F.indRows(T) }); } } catch (e) { kit = null; }
+      let px = null;
+      try { if (window.MORE) px = window.MORE.price(goal, { daily: adj.daily, weekly: adj.weekly.slice(-600), nifty, T }); } catch (e) { px = null; }
+      const rec = { id: rsv.sym + ':' + goal + ':' + T.date, meta, T, facts: rr.facts, sources: rr.sources, kit, px };
       render(rec);
       step('eval', 'ok');
       saveHistory(rec);
@@ -343,6 +347,23 @@ Keep every string under 220 characters and every list within its maximum.`;
     const band = sc >= 8 ? 'strong — full planned size' : sc >= 5 ? 'average — smaller size or wait for one more confirmation' : 'weak — skip; cash is a position';
     return sec('r-ms', title || 'Master scorecard', `<b class="big">${sc}<small>/10</small></b> ${esc(band)}`, `<ol class="chk">${R.ms.map(x => `<li class="${x.ok === true ? 'y' : x.ok === false ? 'n' : 'u'}"><span>${esc(x.label)}</span>${yes(x.ok)}</li>`).join('')}</ol>`);
   }
+  const tone = t => t === 'sell' ? 'sg-r' : t === 'na' ? 'sg-na' : t === 'buy' ? 'sg-b' : '';
+  function kitSec(kit) {
+    const c = kit.cnt;
+    const tally = x => [['buy', 'buy'], ['hold', 'hold / wait'], ['sell', 'sell'], ['info', 'context'], ['na', 'need live data']].filter(([k]) => x[k]).map(([k, l]) => x[k] + ' ' + l).join(' · ');
+    const grp = g => { const n = { buy: 0, hold: 0, sell: 0, info: 0, na: 0 }; g.rows.forEach(r => n[r.tone]++); return `<details class="kit"${g.core ? ' open' : ''}><summary>${esc(g.label)} <span class="mut">${g.rows.length} · ${esc(tally(n))}</span></summary>${table(['Indicator', 'Reading', 'Signal'], g.rows.map(r => `<tr class="t-${r.tone}"><td><span class="mut">#${r.n}</span> ${esc(r.name)}</td><td>${esc(r.read)}</td><td class="sig ${tone(r.tone)}">${esc(r.sig)}</td></tr>`))}</details>`; };
+    return sec('r-kit', 'Full indicator toolkit', `<b class="big">${kit.total}</b> tools — every one ${esc(kit.title)} lists, read on the ${esc(kit.tf)} chart. ${esc(tally(c))}`,
+      `<p class="mut">Numbered as in the Indicators Encyclopedia. Use at most one tool per family alongside the core set; tools marked “need live data” are read on your broker’s live chart.</p>` + kit.groups.map(grp).join(''));
+  }
+  const ckList = items => `<ol class="chk">${items.map(x => `<li class="${x.ok === true ? 'y' : x.ok === false ? 'n' : 'u'}"><span>${esc(x.label)}${x.value ? ` <small>${esc(x.value)}</small>` : ''}</span>${x.ok === null ? '<span class="bd na">Check</span>' : yes(x.ok)}</li>`).join('')}</ol>`;
+  function checkSec(C) {
+    const items = C.blocks.flatMap(b => b.items), y = items.filter(x => x.ok === true).length, n = items.filter(x => x.ok === false).length, u = items.length - y - n;
+    let h = `<div class="two">${C.blocks.map(b => `<div><h4>${esc(b.name)}</h4>${ckList(b.items)}</div>`).join('')}</div>`;
+    if (C.screens) h += C.screens.map(sc => `<h4>${esc(sc.name)} ${sc.ok === undefined ? '' : sc.ok === true ? '<span class="bd ok">Passes</span>' : sc.ok === false ? '<span class="bd no">Fails</span>' : '<span class="bd na">Incomplete</span>'}</h4>${sc.passed ? `<p class="mut">${esc(sc.passed)}</p>` : ''}${sc.query ? `<pre class="q">${esc(sc.query)}</pre>` : ''}${sc.manual ? '<p><b>Then by hand:</b></p>' + ckList(sc.manual) : ''}${sc.items ? ckList(sc.items) : ''}${sc.note ? `<p class="mut">${esc(sc.note)}</p>` : ''}`).join('');
+    if (C.rules) h += `<h4>The ten golden rules of pattern trading</h4>${ckList(C.rules)}`;
+    if (C.mistakes) h += `<details><summary>Why swing traders lose — the repeatable mistakes</summary>${list(C.mistakes)}</details>`;
+    return sec('r-ck', C.title, `${y} yes · ${n} no · ${u} to check by hand or without data`, h);
+  }
   function levelsSec(T) {
     const row = (x, kind) => `<tr><td>${kind}</td><td class="num">${rs(x.p)}</td><td class="num">${pc((x.p / T.price - 1) * 100)}</td><td>${esc(x.src)}</td></tr>`;
     return table(['Level', 'Price', 'Distance', 'Why it matters'], [...T.resists.slice(0, 3).reverse().map(x => row(x, 'Resistance')), `<tr class="now"><td>Last close</td><td class="num">${rs(T.price)}</td><td></td><td>${esc(dateNice(T.date))}</td></tr>`, ...T.supports.slice(0, 3).map(x => row(x, 'Support'))]);
@@ -391,6 +412,13 @@ Keep every string under 220 characters and every list within its maximum.`;
       ${p.rrOk ? '' : `<p class="warn">No logical target offers 2:1 reward to risk from here — the trade fails the reward : risk gate.</p>`}`;
   }
 
+  // sections described as data by more.js
+  const partHtml = p => p.h ? `<h4>${esc(p.h)}</h4>` : p.p ? `<p>${esc(p.p)}</p>` : p.muted ? `<p class="mut">${esc(p.muted)}</p>` : p.list ? list(p.list) : p.checks ? ckList(p.checks)
+    : p.table ? table(p.table.head, p.table.rows.map(r => `<tr>${r.map((c, i) => `<td${i && /^[\u2212+\-]?\u20b9?[\d,.]+%?\u00d7?$/.test(c) ? ' class="num"' : ''}>${esc(c)}</td>`).join('')}</tr>`))
+    : p.fold ? `<details class="kit"${p.fold.open ? ' open' : ''}><summary>${esc(p.fold.summary)}</summary>${p.fold.parts.map(partHtml).join('')}</details>` : '';
+  const dataSec = s => sec(s.id, s.title, /<b/.test(s.note || '') ? s.note : esc(s.note || ''), s.parts.map(partHtml).join(''));
+  const moreFor = (rec, R, f, opt) => { try { return window.MORE ? window.MORE.sections(rec.meta.goal, { T: rec.T, f, R, px: rec.px, opt }) : { study: [], tail: [] }; } catch (e) { return { study: [], tail: [] }; } };
+
   // ------------------------------------------------------------ the report
   function render(rec) {
     current = rec;
@@ -430,7 +458,7 @@ Keep every string under 220 characters and every list within its maximum.`;
       add('r-fin', 'Financials', sec('r-fin', 'Fundamental engine', 'India ranges from Volume 1 §5 and the handbook\u2019s cheat sheet', table(['Metric', 'This stock', 'Ideal (India)'], [
         m('ROCE / 5-yr average', v(f.roce, 1, '%') + ' / ' + v(f.roce5yAvg, 1, '%'), fin ? 'skip for lenders' : '> 15% good · > 20% excellent'),
         m('ROE / ROA', v(f.roe, 1, '%') + ' / ' + v(f.roa, 2, '%'), fin ? 'ROA > 1% bank, > 2% NBFC · ROE > 13–15%' : 'ROE > 15% · ROA > 5–7%'),
-        m('OPM / long-run average', v(f.opm, 1, '%') + ' / ' + v(f.opmAvg, 1, '%'), 'latest within ±3 pts of the 10-yr average'),
+        m('OPM / long-run average', v(f.opm, 1, '%') + ' / ' + v(f.opmAvg, 1, '%'), 'stable or rising; latest not 5+ pts above the 10-yr average'),
         m('Sales CAGR 3Y / 5Y', v(f.salesCagr3y, 1, '%') + ' / ' + v(f.salesCagr5y, 1, '%'), '5Y > 10–12% and 3Y > 8%'),
         m('Profit CAGR 3Y / 5Y · EPS 5Y', v(f.profitCagr3y, 1, '%') + ' / ' + v(f.profitCagr5y, 1, '%') + ' · ' + v(f.epsCagr5y, 1, '%'), 'profit > 12–15%; EPS within 2–3 pts'),
         m('Debt to equity · net debt / EBITDA', v(f.de, 2) + ' · ' + v(f.netDebtEbitda, 1), '< 0.5 · < 2'),
@@ -494,10 +522,15 @@ Keep every string under 220 characters and every list within its maximum.`;
         ${f.globalCues ? `<p><b>Global cues:</b> ${esc(f.globalCues)}</p>` : ''}`));
       add('r-kill', 'Killers', killSec(R, 'Candidate killers', '{n} hit.'));
     }
-    add('r-tech', 'Technicals', sec('r-tech', 'Technical view', 'Levels and the indicators this volume uses', levelsSec(T) + '<h4>Indicators</h4>' + indSec(R)));
+    const more = moreFor(rec, R, f0, opt);
+    more.study.forEach(s => add(s.id, s.nav, dataSec(s)));
+    try { const C = F.checklist(meta.goal, T, f0, R, opt); if (C) add('r-ck', 'Checklist', checkSec(C)); } catch (e) { }
+    add('r-tech', 'Technicals', sec('r-tech', 'Technical view', 'Levels and the core indicators of this volume', levelsSec(T) + '<h4>Core indicators</h4>' + indSec(R)));
+    if (rec.kit) add('r-kit', 'Toolkit', kitSec(rec.kit));
     add('r-pat', 'Patterns', sec('r-pat', 'Candlestick patterns', esc(g.vol) + ' set, from the 84-pattern encyclopedia', patSec(R, T)));
     if (R.goal !== 'id') add('r-mkt', 'Market', marketSec(T));
     add('r-risk', 'Risks', sec('r-risk', R.goal === 'lt' ? 'Thesis, risks and kill criteria' : 'Risks and what to watch', '', riskBlock(f0) + newsBlock(f)));
+    more.tail.forEach(s => add(s.id, s.nav, dataSec(s)));
     const src = rec.sources || [];
     add('r-src', 'Sources', sec('r-src', 'Sources and data notes', '', `${src.length ? `<ol class="src">${src.slice(0, 20).map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a></li>`).join('')}</ol>` : '<p class="mut">No web sources were returned for this run.</p>'}
       <ul class="dot mut"><li>Prices: Alpha Vantage, BSE feed (${esc(meta.sym)}), end of day; ${T.bars} daily sessions and ${T.weeks} weeks${meta.steps && meta.steps.length ? '; adjusted for ' + meta.steps.length + ' bonus/split event' + (meta.steps.length > 1 ? 's' : '') : ''}.</li>
@@ -534,6 +567,10 @@ Keep every string under 220 characters and every list within its maximum.`;
     const p = R.plan && (R.plan.p || R.plan.c);
     if (p) L.push('', '## Trade plan', `Entry ${FM.rs(p.entry)} · stop ${FM.rs(p.stop)} · ` + p.targets.map((t, i) => `T${i + 1} ${FM.rs(t.p)} (${t.rr.toFixed(1)}R)`).join(' · ') + ` · qty ${p.qty}`);
     if (Array.isArray(f.risks)) L.push('', '## Risks', ...f.risks.map(r => typeof r === 'string' ? '- ' + r : `- ${r.risk} — watch: ${r.trigger || ''}`));
+    try { const C = F.checklist(meta.goal, T, facts, R, { capital: meta.capital, riskPct: meta.riskPct, today: meta.at.slice(0, 10) }); if (C) { L.push('', '## ' + C.title); C.blocks.forEach(b => b.items.forEach(x => L.push('- [' + (x.ok === true ? 'x' : x.ok === false ? ' ' : '?') + '] ' + b.name + ': ' + x.label + (x.value ? ' (' + x.value + ')' : '')))); (C.screens || []).forEach(sc => { if (sc.ok !== undefined) L.push('- ' + sc.name + ': ' + (sc.ok === true ? 'passes' : sc.ok === false ? 'fails' : 'incomplete')); }); } } catch (e) { }
+    if (current.kit) { const k = current.kit; L.push('', '## Full indicator toolkit (' + k.total + ' tools, ' + k.tf + ')'); k.groups.forEach(g => g.rows.forEach(r => L.push('- #' + r.n + ' ' + r.name + ': ' + r.read + ' — ' + r.sig))); }
+    const more = moreFor(current, R, facts, { capital: meta.capital, riskPct: meta.riskPct, today: meta.at.slice(0, 10) });
+    more.study.concat(more.tail).forEach(s => L.push(window.MORE.text(s)));
     L.push('', 'Educational analysis from the four-timeframe playbooks; not investment advice.', 'Created by YASH GROWTH LABS · LinkedIn: https://www.linkedin.com/in/yaashify · YouTube: https://youtube.com/@yashifyfinance');
     return L.join('\n');
   }
