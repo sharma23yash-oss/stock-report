@@ -512,7 +512,7 @@ Keep every string under 220 characters and every list within its maximum.`;
         <div class="acts"><button type="button" class="dl" id="a-dl">Download report</button><button type="button" id="a-cp">Copy as text</button><button type="button" id="a-rr">Refresh research</button></div></div></header>
       <nav class="scroll toc">${toc.map(([id, l]) => `<a href="#${id}">${esc(l)}</a>`).join('')}</nav>
       ${S.join('')}
-      <p class="disc">Educational analysis built from a four-timeframe trading and investing playbook — not investment advice. Publishing buy, sell or hold calls to others needs SEBI research-analyst registration. Generated ${esc(new Date(meta.at).toLocaleString('en-IN'))}.</p></article>`;
+      <p class="disc">Educational analysis built from a four-timeframe trading and investing playbook — not investment advice. Publishing buy, sell or hold calls to others needs SEBI research-analyst registration. Generated ${esc(new Date(meta.at).toLocaleString('en-IN'))}. Created by <b>YASH GROWTH LABS</b> · <a href="https://www.linkedin.com/in/yaashify" target="_blank" rel="noopener noreferrer">LinkedIn</a> · <a href="https://youtube.com/@yashifyfinance" target="_blank" rel="noopener noreferrer">YouTube</a>.</p></article>`;
     $('report').hidden = false; $('preview').open = false;
     $('a-dl').hidden = !caps.downloads;
     $('a-dl').addEventListener('click', download);
@@ -534,7 +534,7 @@ Keep every string under 220 characters and every list within its maximum.`;
     const p = R.plan && (R.plan.p || R.plan.c);
     if (p) L.push('', '## Trade plan', `Entry ${FM.rs(p.entry)} · stop ${FM.rs(p.stop)} · ` + p.targets.map((t, i) => `T${i + 1} ${FM.rs(t.p)} (${t.rr.toFixed(1)}R)`).join(' · ') + ` · qty ${p.qty}`);
     if (Array.isArray(f.risks)) L.push('', '## Risks', ...f.risks.map(r => typeof r === 'string' ? '- ' + r : `- ${r.risk} — watch: ${r.trigger || ''}`));
-    L.push('', 'Educational analysis from the four-timeframe playbooks; not investment advice.');
+    L.push('', 'Educational analysis from the four-timeframe playbooks; not investment advice.', 'Created by YASH GROWTH LABS · LinkedIn: https://www.linkedin.com/in/yaashify · YouTube: https://youtube.com/@yashifyfinance');
     return L.join('\n');
   }
   async function copyText() {

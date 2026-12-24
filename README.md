@@ -36,3 +36,7 @@ Keys are stored only in your browser (localStorage) and are sent only to `alphav
 ## Not investment advice
 
 An educational tool. Publishing buy, sell or hold calls to others in India needs SEBI research-analyst registration. Check every figure against company filings before acting.
+
+## Created by
+
+**YASH GROWTH LABS** · [LinkedIn](https://www.linkedin.com/in/yaashify) · [YouTube](https://youtube.com/@yashifyfinance)

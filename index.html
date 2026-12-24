@@ -3,10 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stock report</title>
+<title>Stock report · YASH GROWTH LABS</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://www.alphavantage.co https://api.anthropic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="description" content="Type an Indian stock, choose intraday, swing, short-term or long-term, and get a rule-based report: gates, kill-lists, scorecards, a trade plan, indicators and candlestick patterns.">
 <meta name="referrer" content="no-referrer">
+<meta name="author" content="YASH GROWTH LABS">
+<meta property="og:site_name" content="YASH GROWTH LABS">
+<meta property="og:title" content="Stock report · YASH GROWTH LABS">
+<meta property="og:description" content="Type an Indian stock, choose intraday, swing, short term or long term, and get a rule-based report built on a four-volume trading and investing playbook.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://stock-report-silk.vercel.app/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 fill=%27%23e4002b%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,9 +48,14 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .tr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .tag{border:2px solid var(--ink);font-size:13px;font-weight:700;padding:4px 10px;margin-top:6px;white-space:nowrap}
 .top p{margin:10px 0 0;max-width:62ch;font-size:17px}
+.top p.by{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:none;font-size:15px;margin-top:12px}
+.by b,.credit b{font-weight:800;font-stretch:112%;letter-spacing:.04em}
+.yl{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:2px solid var(--ink);color:inherit;text-decoration:none;font-size:14px;font-weight:700}
+.yl:hover{background:var(--ink);color:var(--bg)}
 </style>
 <header class="band top">
   <div class="tr"><h1>Stock report</h1><span class="tag">Test version</span></div>
+  <p class="by"><span>Created by <b>YASH GROWTH LABS</b></span><a class="yl" href="https://www.linkedin.com/in/yaashify" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><a class="yl" href="https://youtube.com/@yashifyfinance" target="_blank" rel="noopener noreferrer">YouTube ↗</a></p>
   <p>Type an NSE stock, choose your timeframe, and get a report built on a four-volume trading and investing playbook: gates, kill-lists, scorecards, a plan, indicators and candle patterns. First time here? Open Setup and add your free key.</p>
 </header>
 
@@ -267,6 +279,7 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
 .news em{font-style:normal;color:var(--grey);font-size:13px;margin-right:6px}
 .src{margin:0 0 12px;padding-left:22px;display:grid;gap:4px;font-size:14px}
 .src a{color:inherit;overflow-wrap:anywhere}
+.disc a{color:inherit}.disc b{color:var(--ink)}
 .disc{font-size:13px;color:var(--grey);border-top:4px solid var(--ink);padding-top:12px;margin-top:8px}
 @media(max-width:820px){.rh,.rs{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -300,6 +313,17 @@ details summary{cursor:pointer;font-weight:700;padding:10px 0}
   <p><b>Limits.</b> The free Alpha Vantage key allows 25 requests a day; a report uses 2&ndash;3 and is kept in this browser for 6 hours. BSE prices stand in for NSE. Intraday levels are for the next session &mdash; live VWAP, opening range and option chains stay on your broker terminal.</p>
   <p><b>Not advice.</b> An educational tool built from a four-timeframe playbook. Publishing buy, sell or hold calls to others needs SEBI research-analyst registration. Check figures against filings before acting.</p>
 </footer>
+
+<style>
+.credit{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;border-top:4px solid var(--ink);padding-top:18px;padding-bottom:32px}
+.credit p{margin:0;font-size:14px;color:var(--grey)}
+.credit p b{display:block;color:var(--ink);font-size:clamp(22px,2.8vw,30px);line-height:1.1;margin-top:2px}
+.credit nav{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<div class="band credit">
+  <p>Created by<b>YASH GROWTH LABS</b></p>
+  <nav aria-label="YASH GROWTH LABS links"><a class="yl" href="https://www.linkedin.com/in/yaashify" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a><a class="yl" href="https://youtube.com/@yashifyfinance" target="_blank" rel="noopener noreferrer">YouTube ↗</a></nav>
+</div>
 
 <style>
 #mr{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,#000 55%,transparent);display:grid;place-items:center;padding:16px}
