@@ -31,7 +31,7 @@
   const preview = () => {
     const g = F.GOALS[goal];
     $('pv-title').textContent = 'What the ' + g.name.toLowerCase() + ' report checks';
-    $('pv-sub').textContent = g.vol + ' of your series · data used: ' + g.data;
+    $('pv-sub').textContent = g.vol + ' of the series · data used: ' + g.data;
     $('pv-body').innerHTML = g.lists.map(([h, items]) => `<div><h4>${esc(h)}</h4><ol>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('');
     $('go').textContent = 'Generate ' + g.name.toLowerCase() + ' report';
     $('riskp').value = $('riskp').dataset.touched ? $('riskp').value : (goal === 'id' ? '0.5' : '1');

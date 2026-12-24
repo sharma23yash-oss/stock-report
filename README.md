@@ -4,6 +4,8 @@ A static web tool for Indian shares. Type an NSE stock, choose **intraday, swing
 
 ## Try it
 
+Live test version: **https://stock-report-silk.vercel.app**
+
 1. Open **Setup** and paste a free [Alpha Vantage key](https://www.alphavantage.co/support/#api-key). The free key allows 25 requests a day; one report uses 2–3.
 2. Pick how the research is done:
    - **Copy and paste with your Claude account** (free): the page shows a prompt; paste it into a new Claude chat with web search on, then paste Claude's answer back.
